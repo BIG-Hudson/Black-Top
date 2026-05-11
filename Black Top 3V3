@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Street Basketball Game</title>
+<style>
+  body {
+    margin: 0;
+    background: #111;
+    overflow: hidden;
+    font-family: Arial;
+    color: white;
+    text-align: center;
+  }
+  canvas {
+    background: #1b5e20;
+    display: block;
+    margin: auto;
+    border: 3px solid white;
+  }
+</style>
+</head>
+<body>
+
+<h2>🏀 Street Basketball Game</h2>
+<canvas id="game" width="900" height="600"></canvas>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+let keys = {};
+let mouse = { x: 0, y: 0 };
+
+let score = 0;
+
+const player = {
+  x: 200,
+  y: 300,
+  r: 15,
+  speed: 4
+};
+
+const ball = {
+  x: player.x,
+  y: player.y,
+  r: 8,
+  dx: 0,
+  dy: 0,
+  moving: false
+};
+
+const hoop = {
+  x: 800,
+  y: 250,
+  w: 40,
+  h: 10
+};
+
+// Controls
+document.addEventListener("keydown", e => keys[e.key.toLowerCase()] = true);
+document.addEventListener("keyup", e => keys[e.key.toLowerCase()] = false);
+
+canvas.addEventListener("mousemove", e => {
+  const rect = canvas.getBoundingClientRect();
+  mouse.x = e.clientX - rect.left;
+  mouse.y = e.clientY - rect.top;
+});
+
+canvas.addEventListener("click", shoot);
+
+function shoot() {
+  if (ball.moving) return;
+
+  let angle = Math.atan2(mouse.y - player.y, mouse.x - player.x);
+  ball.dx = Math.cos(angle) * 10;
+  ball.dy = Math.sin(angle) * 10;
+  ball.moving = true;
+}
+
+function resetBall() {
+  ball.x = player.x;
+  ball.y = player.y;
+  ball.dx = 0;
+  ball.dy = 0;
+  ball.moving = false;
+}
+
+// Game loop
+function update() {
+
+  // Move player
+  if (keys["w"]) player.y -= player.speed;
+  if (keys["s"]) player.y += player.speed;
+  if (keys["a"]) player.x -= player.speed;
+  if (keys["d"]) player.x += player.speed;
+
+  // Keep player in bounds
+  player.x = Math.max(0, Math.min(canvas.width, player.x));
+  player.y = Math.max(0, Math.min(canvas.height, player.y));
+
+  // Ball follows player if not shot
+  if (!ball.moving) {
+    ball.x = player.x;
+    ball.y = player.y;
+  } else {
+    ball.x += ball.dx;
+    ball.y += ball.dy;
+
+    // friction
+    ball.dx *= 0.99;
+    ball.dy *= 0.99;
+
+    // reset if out of bounds
+    if (ball.x < 0 || ball.x > canvas.width || ball.y < 0 || ball.y > canvas.height) {
+      resetBall();
+    }
+  }
+
+  // Score detection (ball in hoop area)
+  if (
+    ball.x > hoop.x &&
+    ball.x < hoop.x + hoop.w &&
+    ball.y > hoop.y &&
+    ball.y < hoop.y + hoop.h &&
+    ball.moving
+  ) {
+    score++;
+    resetBall();
+  }
+}
+
+function draw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // Court lines
+  ctx.strokeStyle = "white";
+  ctx.beginPath();
+  ctx.moveTo(450, 0);
+  ctx.lineTo(450, 600);
+  ctx.stroke();
+
+  // Hoop
+  ctx.fillStyle = "orange";
+  ctx.fillRect(hoop.x, hoop.y, hoop.w, hoop.h);
+
+  // Player
+  ctx.fillStyle = "blue";
+  ctx.beginPath();
+  ctx.arc(player.x, player.y, player.r, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Ball
+  ctx.fillStyle = "white";
+  ctx.beginPath();
+  ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Aim line
+  ctx.strokeStyle = "yellow";
+  ctx.beginPath();
+  ctx.moveTo(player.x, player.y);
+  ctx.lineTo(mouse.x, mouse.y);
+  ctx.stroke();
+
+  // Score
+  ctx.fillStyle = "white";
+  ctx.font = "20px Arial";
+  ctx.fillText("Score: " + score, 20, 30);
+}
+
+function loop() {
+  update();
+  draw();
+  requestAnimationFrame(loop);
+}
+
+loop();
+</script>
+
+</body>
+</html>
